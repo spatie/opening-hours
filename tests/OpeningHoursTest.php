@@ -1700,4 +1700,17 @@ class OpeningHoursTest extends TestCase
 
         $this->assertSame('2024-10-23 00:01:00.000000', $nextOpen->format('Y-m-d H:i:s.u'));
     }
+
+    #[Test]
+    public function it_can_determine_next_close_of_an_overflowing_range_from_a_closed_day_before()
+    {
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'thursday' => ['10:00-12:00'],
+            'friday' => ['20:00-02:00'],
+        ]);
+
+        $this->assertSame('2026-01-17 02:00', $openingHours->nextClose(new DateTimeImmutable('2026-01-15 20:00'))->format('Y-m-d H:i'));
+        $this->assertSame('2026-01-17 02:00', $openingHours->nextClose(new DateTimeImmutable('2026-01-15 23:59:59'))->format('Y-m-d H:i'));
+    }
 }
