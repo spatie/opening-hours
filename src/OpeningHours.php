@@ -601,7 +601,12 @@ class OpeningHours
 
             $openingHoursForDay = $this->forDate($dateTime);
 
-            $nextClose = $openingHoursForDay->nextClose(PreciseTime::fromDateTime($dateTime));
+            $nextCloseRange = $openingHoursForDay->nextCloseRange(PreciseTime::fromDateTime($dateTime));
+            $nextClose = $nextCloseRange?->end();
+
+            if ($nextCloseRange?->overflowsNextDay()) {
+                $dateTime = $dateTime->modify('+1 day');
+            }
         }
 
         $nextDateTime = $nextClose->toDateTime();
