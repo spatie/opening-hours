@@ -671,19 +671,7 @@ class OpeningHours
     ): DateTimeInterface {
         $outputTimezone = $this->getOutputTimezone($dateTime);
         $dateTime = $this->copyDateTime($this->applyTimezone($dateTime));
-        $previousClose = null;
-        if ($this->overflow) {
-            $dateTimeMinus1Day = $this->yesterday($dateTime);
-            $openingHoursForDayBefore = $this->forDate($dateTimeMinus1Day);
-            if ($openingHoursForDayBefore->isOpenAtNight(PreciseTime::fromDateTime($dateTimeMinus1Day))) {
-                $previousClose = $openingHoursForDayBefore->previousClose(PreciseTime::fromDateTime($dateTime));
-            }
-        }
-
-        $openingHoursForDay = $this->forDate($dateTime);
-        if (! $previousClose) {
-            $previousClose = $openingHoursForDay->previousClose(PreciseTime::fromDateTime($dateTime));
-        }
+        $previousClose = $this->previousCloseOnDay($dateTime);
 
         $tries = $this->getDayLimit();
 
@@ -711,7 +699,7 @@ class OpeningHours
                 throw SearchLimitReached::forDate($searchUntil);
             }
 
-            $previousClose = $openingHoursForDay->previousClose(PreciseTime::fromDateTime($dateTime));
+            $previousClose = $this->previousCloseOnDay($dateTime);
         }
 
         $previousDateTime = $previousClose->toDateTime();
@@ -720,6 +708,26 @@ class OpeningHours
             $dateTime->setTime($previousDateTime->format('G'), $previousDateTime->format('i'), 0),
             $outputTimezone
         );
+    }
+
+    /**
+     * Latest close before the time of $dateTime that happens on the same date: the end of a range of that
+     * date, or the end of an overflowing range that started the day before.
+     */
+    private function previousCloseOnDay(DateTimeInterface $dateTime): ?Time
+    {
+        $time = PreciseTime::fromDateTime($dateTime);
+
+        if (! $this->overflow) {
+            return $this->forDate($dateTime)->previousClose($time);
+        }
+
+        $sameDayClose = $this->forDate($dateTime)->previousCloseEndingOnSameDay($time);
+        $overnightClose = $this->forDate($this->yesterday($dateTime))->previousCloseEndingOnNextDay($time);
+
+        return $overnightClose && (! $sameDayClose || $overnightClose->isAfter($sameDayClose))
+            ? $overnightClose
+            : $sameDayClose;
     }
 
     public function regularClosingDays(): array
