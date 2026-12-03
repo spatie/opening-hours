@@ -169,6 +169,26 @@ class OpeningHoursForDay implements ArrayAccess, Countable, IteratorAggregate
     }
 
     /**
+     * Latest end before $time of the ranges that end on the same day they start.
+     */
+    public function previousCloseEndingOnSameDay(Time $time): ?Time
+    {
+        return $this->openingHoursFilter([
+            fn ($timeRange) => $timeRange->overflowsNextDay() ? null : $this->findPreviousCloseInWorkingHours($time, $timeRange),
+        ], true);
+    }
+
+    /**
+     * Latest end before $time of the ranges that end on the day after they start.
+     */
+    public function previousCloseEndingOnNextDay(Time $time): ?Time
+    {
+        return $this->openingHoursFilter([
+            fn ($timeRange) => $timeRange->overflowsNextDay() ? $this->findPreviousCloseInWorkingHours($time, $timeRange) : null,
+        ], true);
+    }
+
+    /**
      * @param  Time  $time
      * @return TimeRange|null
      */

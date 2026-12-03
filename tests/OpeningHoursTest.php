@@ -1713,4 +1713,31 @@ class OpeningHoursTest extends TestCase
         $this->assertSame('2026-01-17 02:00', $openingHours->nextClose(new DateTimeImmutable('2026-01-15 20:00'))->format('Y-m-d H:i'));
         $this->assertSame('2026-01-17 02:00', $openingHours->nextClose(new DateTimeImmutable('2026-01-15 23:59:59'))->format('Y-m-d H:i'));
     }
+
+    #[Test]
+    public function it_can_determine_previous_close_of_an_overflowing_range_on_the_day_it_ends()
+    {
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'thursday' => ['10:00-12:00'],
+            'friday' => ['20:00-02:00'],
+        ]);
+
+        $this->assertSame('2026-12-05 02:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-05 03:00'))->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-05 02:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-05 12:00'))->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-03 12:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-04 22:00'))->format('Y-m-d H:i'));
+    }
+
+    #[Test]
+    public function it_can_determine_previous_close_of_an_overflowing_range_ending_at_midnight()
+    {
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'thursday' => ['10:00-12:00'],
+            'friday' => ['20:00-00:00'],
+        ]);
+
+        $this->assertSame('2026-12-05 00:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-05 03:00'))->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-03 12:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-04 22:00'))->format('Y-m-d H:i'));
+    }
 }

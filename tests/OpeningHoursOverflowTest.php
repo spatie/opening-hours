@@ -129,17 +129,19 @@ class OpeningHoursOverflowTest extends TestCase
         $previousTimeOpen = $openingHours->previousOpen($shouldBeOpen)->format('Y-m-d H:i:s');
         $this->assertSame('2019-04-22 09:00:00', $previousTimeOpen);
 
+        // The Monday range 09:00-02:00 ends on Tuesday 02:00, so Monday 02:00 is not a close
+        // (it is closed on Sunday night): the previous close is the Tuesday before.
         $shouldBeOpen = new DateTimeImmutable('2019-04-22 23:30:00');
         $previousTimeOpen = $openingHours->previousClose($shouldBeOpen)->format('Y-m-d H:i:s');
-        $this->assertSame('2019-04-22 02:00:00', $previousTimeOpen);
+        $this->assertSame('2019-04-16 02:00:00', $previousTimeOpen);
 
         $shouldBeOpen = new DateTimeImmutable('2019-04-23 01:00:00');
         $previousTimeOpen = $openingHours->previousClose($shouldBeOpen)->format('Y-m-d H:i:s');
-        $this->assertSame('2019-04-22 02:00:00', $previousTimeOpen);
+        $this->assertSame('2019-04-16 02:00:00', $previousTimeOpen);
 
         $shouldBeOpen = new DateTimeImmutable('2019-04-23 05:00:00');
         $previousTimeOpen = $openingHours->previousClose($shouldBeOpen)->format('Y-m-d H:i:s');
-        $this->assertSame('2019-04-22 02:00:00', $previousTimeOpen);
+        $this->assertSame('2019-04-23 02:00:00', $previousTimeOpen);
     }
 
     #[Test]
