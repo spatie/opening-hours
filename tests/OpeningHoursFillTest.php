@@ -147,6 +147,34 @@ class OpeningHoursFillTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_the_recurring_leap_day_as_exception_date()
+    {
+        $hours = OpeningHours::create([
+            'monday' => ['09:00-18:00'],
+            'tuesday' => ['09:00-18:00'],
+            'exceptions' => [
+                '02-29' => ['10:00-12:00'],
+            ],
+        ]);
+
+        $this->assertSame('10:00-12:00', (string) $hours->forDate(new DateTime('2028-02-29'))[0]);
+        $this->assertTrue($hours->isOpenAt(new DateTime('2028-02-29 11:00')));
+        $this->assertFalse($hours->isOpenAt(new DateTime('2028-02-29 15:00')));
+    }
+
+    #[Test]
+    public function it_will_throw_an_exception_when_using_an_impossible_recurring_exception_date()
+    {
+        $this->expectException(InvalidDate::class);
+
+        OpeningHours::create([
+            'exceptions' => [
+                '02-30' => [],
+            ],
+        ]);
+    }
+
+    #[Test]
     public function it_store_meta_data()
     {
         $hours = OpeningHours::create([
