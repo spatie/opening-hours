@@ -147,6 +147,55 @@ class OpeningHoursFillTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_the_recurring_leap_day_as_exception_date()
+    {
+        $hours = OpeningHours::create([
+            'tuesday' => ['09:00-18:00'],
+            'thursday' => ['09:00-18:00'],
+            'exceptions' => [
+                '02-29' => ['10:00-12:00'],
+            ],
+        ]);
+
+        foreach (['2024-02-29', '2028-02-29'] as $date) {
+            $this->assertSame('10:00-12:00', (string) $hours->forDate(new DateTime($date))[0]);
+            $this->assertTrue($hours->isOpenAt(new DateTime("$date 11:00")));
+            $this->assertFalse($hours->isOpenAt(new DateTime("$date 15:00")));
+        }
+    }
+
+    #[Test]
+    public function it_does_not_shift_the_recurring_leap_day_in_non_leap_years()
+    {
+        $hours = OpeningHours::create([
+            'friday' => ['09:00-18:00'],
+            'saturday' => ['09:00-18:00'],
+            'sunday' => ['09:00-18:00'],
+            'monday' => ['09:00-18:00'],
+            'exceptions' => [
+                '02-29' => ['10:00-12:00'],
+            ],
+        ]);
+
+        foreach (['2025-02-28', '2025-03-01', '2026-02-28', '2026-03-01', '2100-02-28', '2100-03-01'] as $date) {
+            $this->assertSame('09:00-18:00', (string) $hours->forDate(new DateTime($date))[0]);
+            $this->assertTrue($hours->isOpenAt(new DateTime("$date 15:00")));
+        }
+    }
+
+    #[Test]
+    public function it_will_throw_an_exception_when_using_an_impossible_recurring_exception_date()
+    {
+        $this->expectException(InvalidDate::class);
+
+        OpeningHours::create([
+            'exceptions' => [
+                '02-30' => [],
+            ],
+        ]);
+    }
+
+    #[Test]
     public function it_store_meta_data()
     {
         $hours = OpeningHours::create([

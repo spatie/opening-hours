@@ -895,9 +895,10 @@ class OpeningHours
         }
 
         $this->exceptions = Arr::map($exceptions, static function (array $openingHours, string $date) {
-            $recurring = DateTime::createFromFormat('m-d', $date);
+            // Parse in an arbitrary leap year so the recurring `02-29` stays valid whatever the current year is
+            $recurring = DateTime::createFromFormat('Y-m-d', "2024-$date");
 
-            if ($recurring === false || $recurring->format('m-d') !== $date) {
+            if ($recurring === false || $recurring->format('Y-m-d') !== "2024-$date") {
                 $dateTime = DateTime::createFromFormat('Y-m-d', $date);
 
                 if ($dateTime === false || $dateTime->format('Y-m-d') !== $date) {
