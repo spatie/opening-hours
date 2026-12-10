@@ -1639,6 +1639,32 @@ class OpeningHoursTest extends TestCase
         $this->assertSame('', (string) $openingHours->forDate(new DateTimeImmutable('2024-12-25 11:00')));
     }
 
+    public function testRecurringRangesOverTheNewYear()
+    {
+        $openingHours = OpeningHours::create([
+            'monday to sunday' => ['09:00-17:00'],
+            'exceptions' => [
+                '12-24 to 01-02' => [],
+            ],
+        ]);
+
+        $this->assertCount(10, $openingHours->exceptions());
+        $this->assertSame('09:00-17:00', (string) $openingHours->forDate(new DateTimeImmutable('2026-12-23')));
+        $this->assertSame('', (string) $openingHours->forDate(new DateTimeImmutable('2026-12-24')));
+        $this->assertSame('', (string) $openingHours->forDate(new DateTimeImmutable('2026-12-31')));
+        $this->assertSame('', (string) $openingHours->forDate(new DateTimeImmutable('2027-01-01')));
+        $this->assertSame('', (string) $openingHours->forDate(new DateTimeImmutable('2027-01-02')));
+        $this->assertSame('09:00-17:00', (string) $openingHours->forDate(new DateTimeImmutable('2027-01-03')));
+
+        $openingHours = OpeningHours::create([
+            'exceptions' => [
+                '12-31-01-01' => ['10:00-12:00'],
+            ],
+        ]);
+
+        $this->assertSame(['12-31', '01-01'], array_keys($openingHours->exceptions()));
+    }
+
     public function testRangesWeekOverlap()
     {
         $this->expectException(InvalidDateRange::class);

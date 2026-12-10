@@ -866,6 +866,14 @@ class OpeningHours
         $startDate = new DateTimeImmutable($start);
         $endDate = $startDate->modify($end)->modify('+12 hours');
 
+        if ($count === 2 && $endDate < $startDate) {
+            // A recurring range such as `12-24 to 01-02` runs over the new year
+            yield from $this->daysBetween(substr($start, 5), '12-31');
+            yield from $this->daysBetween('01-01', substr($end, 5));
+
+            return;
+        }
+
         $format = [
             2 => 'm-d',
             3 => 'Y-m-d',
