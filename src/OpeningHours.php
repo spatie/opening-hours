@@ -542,7 +542,10 @@ class OpeningHours
         $openRangeEnd = $this->currentOpenRange($dateTime)?->end();
 
         if ($openRangeEnd && $openRangeEnd->hours() < 24) {
-            return $openRangeEnd->date() ?? $openRangeEnd->toDateTime($dateTime);
+            return $this->getDateWithTimezone(
+                $openRangeEnd->date() ?? $openRangeEnd->toDateTime($dateTime),
+                $outputTimezone
+            );
         }
 
         $nextClose = null;
