@@ -2,6 +2,31 @@
 
 All notable changes to `opening-hours` will be documented in this file
 
+## 4.2.9 - 2026-12-13
+
+- Fix `previousOpen()` and `previousClose()` returning the given midnight
+
+## 4.2.8 - 2026-12-12
+
+- Return `nextClose()` in the output timezone while currently open
+
+## 4.2.7 - 2026-12-10
+
+- Support recurring exception ranges that run over the new year
+
+## 4.2.6 - 2026-12-09
+
+- Accept recurring `02-29` exceptions regardless of the current year. These exceptions apply only on February 29 in leap years; February 28 and March 1 retain their normal schedules in non-leap years
+- Add fixed-date regression coverage for leap and non-leap years, including 2100, while continuing to reject impossible recurring dates such as `02-30`
+
+## 4.2.5 - 2026-12-03
+
+- Fix `previousClose()` returning the end of an overnight range on its start day
+
+## 4.2.4 - 2026-12-02
+
+- Fix `nextClose()` returning the start day for an overnight range reached from a closed day
+
 ## 4.2.3 - 2026-09-27
 
 - Fix `currentOpenRangeEnd()` when a range ends at 24:00
