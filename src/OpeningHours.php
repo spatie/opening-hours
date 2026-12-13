@@ -627,6 +627,7 @@ class OpeningHours
     ): DateTimeInterface {
         $outputTimezone = $this->getOutputTimezone($dateTime);
         $dateTime = $this->copyDateTime($this->applyTimezone($dateTime));
+        $searchFrom = $this->copyDateTime($dateTime);
         $openingHoursForDay = $this->forDate($dateTime);
         $previousOpen = $openingHoursForDay->previousOpen(PreciseTime::fromDateTime($dateTime));
         $tries = $this->getDayLimit();
@@ -644,7 +645,7 @@ class OpeningHours
 
             $openingHoursForDay = $this->forDate($dateTime);
 
-            if ($this->isOpenAt($midnight) && ! $openingHoursForDay->isOpenAtTheEndOfTheDay()) {
+            if ($midnight < $searchFrom && $this->isOpenAt($midnight) && ! $openingHoursForDay->isOpenAtTheEndOfTheDay()) {
                 return $this->getDateWithTimezone($midnight, $outputTimezone);
             }
 
@@ -674,6 +675,7 @@ class OpeningHours
     ): DateTimeInterface {
         $outputTimezone = $this->getOutputTimezone($dateTime);
         $dateTime = $this->copyDateTime($this->applyTimezone($dateTime));
+        $searchFrom = $this->copyDateTime($dateTime);
         $previousClose = $this->previousCloseOnDay($dateTime);
 
         $tries = $this->getDayLimit();
@@ -690,7 +692,7 @@ class OpeningHours
             $dateTime = $this->copyAndModify($midnight, '-1 second');
             $openingHoursForDay = $this->forDate($dateTime);
 
-            if ($this->isClosedAt($midnight) && $openingHoursForDay->isOpenAtTheEndOfTheDay()) {
+            if ($midnight < $searchFrom && $this->isClosedAt($midnight) && $openingHoursForDay->isOpenAtTheEndOfTheDay()) {
                 return $this->getDateWithTimezone($midnight, $outputTimezone);
             }
 

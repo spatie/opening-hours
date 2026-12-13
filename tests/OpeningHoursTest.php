@@ -1793,4 +1793,25 @@ class OpeningHoursTest extends TestCase
         $this->assertSame('2026-12-05 00:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-05 03:00'))->format('Y-m-d H:i'));
         $this->assertSame('2026-12-03 12:00', $openingHours->previousClose(new DateTimeImmutable('2026-12-04 22:00'))->format('Y-m-d H:i'));
     }
+
+    #[Test]
+    #[TestWith([DateTime::class])]
+    #[TestWith([DateTimeImmutable::class])]
+    public function it_searches_for_previous_open_and_close_before_the_given_midnight(string $dateTimeClass)
+    {
+        $openingHours = OpeningHours::create([
+            'wednesday' => ['00:00-06:00'],
+            'thursday' => ['12:00-24:00'],
+        ]);
+
+        $wednesday = new $dateTimeClass('2026-12-09 00:00');
+        $friday = new $dateTimeClass('2026-12-11 00:00');
+
+        $this->assertSame('2026-12-03 12:00', $openingHours->previousOpen($wednesday)->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-09 06:00', $openingHours->previousClose($friday)->format('Y-m-d H:i'));
+
+        // Midnight is still found from any later time
+        $this->assertSame('2026-12-09 00:00', $openingHours->previousOpen($wednesday->modify('+1 second'))->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-11 00:00', $openingHours->previousClose($friday->modify('+1 second'))->format('Y-m-d H:i'));
+    }
 }
