@@ -889,21 +889,27 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
-    public function it_returns_next_close_on_the_same_day_with_an_output_timezone_while_closed()
-    {
+    #[TestWith(['Asia/Tokyo', '2016-10-10 16:00:00', '2016-10-10 19:00:00'])]
+    #[TestWith(['America/Los_Angeles', '2016-10-10 00:00:00', '2016-10-10 03:00:00'])]
+    #[TestWith(['Pacific/Honolulu', '2016-10-09 21:00:00', '2016-10-10 00:00:00'])]
+    #[TestWith(['Pacific/Kiritimati', '2016-10-10 21:00:00', '2016-10-11 00:00:00'])]
+    #[TestWith(['Asia/Kathmandu', '2016-10-10 12:45:00', '2016-10-10 15:45:00'])]
+    public function it_returns_next_close_on_the_same_schedule_day_with_an_output_timezone_while_closed(
+        string $outputTimezone,
+        string $expectedOpen,
+        string $expectedClose
+    ) {
         $openingHours = OpeningHours::create([
             'monday' => ['09:00-12:00'],
-        ], 'Europe/Amsterdam', 'Asia/Tokyo');
+        ], 'Europe/Amsterdam', $outputTimezone);
 
-        // 2016-10-10 05:00 UTC is 07:00 in Amsterdam, before the open range.
-        // 09:00-12:00 in Amsterdam is 16:00-19:00 in Tokyo, the same day.
         $now = new DateTimeImmutable('2016-10-10 05:00', new DateTimeZone('UTC'));
 
-        $this->assertSame('2016-10-10 16:00:00', $openingHours->nextOpen($now)->format('Y-m-d H:i:s'));
+        $this->assertSame($expectedOpen, $openingHours->nextOpen($now)->format('Y-m-d H:i:s'));
 
         $nextClose = $openingHours->nextClose($now);
-        $this->assertSame('Asia/Tokyo', $nextClose->getTimezone()->getName());
-        $this->assertSame('2016-10-10 19:00:00', $nextClose->format('Y-m-d H:i:s'));
+        $this->assertSame($outputTimezone, $nextClose->getTimezone()->getName());
+        $this->assertSame($expectedClose, $nextClose->format('Y-m-d H:i:s'));
     }
 
     #[Test]
