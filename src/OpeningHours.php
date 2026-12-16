@@ -569,7 +569,11 @@ class OpeningHours
                 && $nextClose->hours() < 24
                 && (
                     $nextClose->format('Gi') < $dateTime->format('Gi')
-                    || ($this->isClosedAt($dateTime) && $this->nextOpen($dateTime)->format('Gi') > $nextClose->format('Gi'))
+                    || (
+                        $this->isClosedAt($dateTime)
+                        // nextOpen() answers in the output timezone, $nextClose is in the timezone of $dateTime
+                        && $this->getDateWithTimezone($this->nextOpen($dateTime), $dateTime->getTimezone())->format('Gi') > $nextClose->format('Gi')
+                    )
                 )
             ) {
                 $dateTime = $dateTime->modify('+1 day');

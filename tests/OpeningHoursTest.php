@@ -889,6 +889,24 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_returns_next_close_on_the_same_day_with_an_output_timezone_while_closed()
+    {
+        $openingHours = OpeningHours::create([
+            'monday' => ['09:00-12:00'],
+        ], 'Europe/Amsterdam', 'Asia/Tokyo');
+
+        // 2016-10-10 05:00 UTC is 07:00 in Amsterdam, before the open range.
+        // 09:00-12:00 in Amsterdam is 16:00-19:00 in Tokyo, the same day.
+        $now = new DateTimeImmutable('2016-10-10 05:00', new DateTimeZone('UTC'));
+
+        $this->assertSame('2016-10-10 16:00:00', $openingHours->nextOpen($now)->format('Y-m-d H:i:s'));
+
+        $nextClose = $openingHours->nextClose($now);
+        $this->assertSame('Asia/Tokyo', $nextClose->getTimezone()->getName());
+        $this->assertSame('2016-10-10 19:00:00', $nextClose->format('Y-m-d H:i:s'));
+    }
+
+    #[Test]
     public function it_can_set_the_timezone_on_the_openings_hours_object()
     {
         $openingHours = OpeningHours::create([
