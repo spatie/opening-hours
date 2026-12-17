@@ -390,7 +390,7 @@ $openingHours->isClosedOn('sunday');
 Checks if the business is open on a specific day, at a specific time.
 
 ```php
-$openingHours->isOpenAt(new DateTime('2016-26-09 20:00'));
+$openingHours->isOpenAt(new DateTime('2016-09-26 20:00'));
 ```
 
 #### `OpeningHours::isClosedAt(DateTimeInterface $dateTime): bool`
@@ -398,7 +398,7 @@ $openingHours->isOpenAt(new DateTime('2016-26-09 20:00'));
 Checks if the business is closed on a specific day, at a specific time.
 
 ```php
-$openingHours->isClosedAt(new DateTime('2016-26-09 20:00'));
+$openingHours->isClosedAt(new DateTime('2016-09-26 20:00'));
 ```
 
 #### `OpeningHours::isOpen(): bool`
@@ -449,7 +449,7 @@ OpeningHours::nextOpen(
     ?DateTimeInterface $dateTime = null,
     ?DateTimeInterface $searchUntil = null,
     ?DateTimeInterface $cap = null,
-) : DateTimeInterface`
+) : DateTimeInterface
 ```
 
 Returns next open `DateTime` from the given `DateTime` (`$dateTime` or from now if this parameter is null or omitted).
@@ -471,7 +471,7 @@ OpeningHours::nextClose(
     ?DateTimeInterface $dateTime = null,
     ?DateTimeInterface $searchUntil = null,
     ?DateTimeInterface $cap = null,
-) : DateTimeInterface`
+) : DateTimeInterface
 ```
 
 Returns next close `DateTime` from the given `DateTime` (`$dateTime` or from now if this parameter is null or omitted).
@@ -498,7 +498,7 @@ OpeningHours::previousOpen(
     ?DateTimeInterface $dateTime = null,
     ?DateTimeInterface $searchUntil = null,
     ?DateTimeInterface $cap = null,
-) : DateTimeInterface`
+) : DateTimeInterface
 ```
 
 Returns previous open `DateTime` from the given `DateTime` (`$dateTime` or from now if this parameter is null or omitted).
@@ -520,7 +520,7 @@ OpeningHours::previousClose(
     ?DateTimeInterface $dateTime = null,
     ?DateTimeInterface $searchUntil = null,
     ?DateTimeInterface $cap = null,
-) : DateTimeInterface`
+) : DateTimeInterface
 ```
 
 Returns previous close `DateTime` from the given `DateTime` (`$dateTime` or from now if this parameter is null or omitted).
@@ -532,7 +532,7 @@ Set `$searchUntil` to a date to throw an exception if no closed time can be foun
 Set `$cap` to a date so if no closed time can be found after this moment, `$cap` is returned.
 
 ```php
-$openingHours->nextClose(new DateTime('2016-12-24 11:00:00'));
+$openingHours->previousClose(new DateTime('2016-12-24 11:00:00'));
 ```
 
 #### `OpeningHours::diffInOpenHours(DateTimeInterface $startDate, DateTimeInterface $endDate) : float`
