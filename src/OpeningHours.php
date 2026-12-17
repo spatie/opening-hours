@@ -478,6 +478,90 @@ class OpeningHours
         ?DateTimeInterface $searchUntil = null,
         ?DateTimeInterface $cap = null
     ): DateTimeInterface {
+        return $this->skipTouchingRanges(
+            fn (?DateTimeInterface $from) => $this->findNextOpen($from, $searchUntil, $cap),
+            $dateTime,
+            $cap,
+            open: true,
+            backward: false
+        );
+    }
+
+    public function nextClose(
+        ?DateTimeInterface $dateTime = null,
+        ?DateTimeInterface $searchUntil = null,
+        ?DateTimeInterface $cap = null
+    ): DateTimeInterface {
+        return $this->skipTouchingRanges(
+            fn (?DateTimeInterface $from) => $this->findNextClose($from, $searchUntil, $cap),
+            $dateTime,
+            $cap,
+            open: false,
+            backward: false
+        );
+    }
+
+    public function previousOpen(
+        DateTimeInterface $dateTime,
+        ?DateTimeInterface $searchUntil = null,
+        ?DateTimeInterface $cap = null
+    ): DateTimeInterface {
+        return $this->skipTouchingRanges(
+            fn (DateTimeInterface $from) => $this->findPreviousOpen($from, $searchUntil, $cap),
+            $dateTime,
+            $cap,
+            open: true,
+            backward: true
+        );
+    }
+
+    public function previousClose(
+        DateTimeInterface $dateTime,
+        ?DateTimeInterface $searchUntil = null,
+        ?DateTimeInterface $cap = null
+    ): DateTimeInterface {
+        return $this->skipTouchingRanges(
+            fn (DateTimeInterface $from) => $this->findPreviousClose($from, $searchUntil, $cap),
+            $dateTime,
+            $cap,
+            open: false,
+            backward: true
+        );
+    }
+
+    /**
+     * Where two ranges touch (08:00-12:00 and 12:00-18:00, or a night range ending where the next
+     * day's first range starts), nothing opens or closes, so keep searching from there.
+     */
+    protected function skipTouchingRanges(
+        callable $search,
+        ?DateTimeInterface $dateTime,
+        ?DateTimeInterface $cap,
+        bool $open,
+        bool $backward
+    ): DateTimeInterface {
+        $found = $search($dateTime);
+        $limit = $this->copyAndModify($found, ($backward ? '-' : '+').$this->getDayLimit().' days');
+
+        while ($found != $cap && $this->isOpenAt($open ? $this->copyAndModify($found, '-1 second') : $found)) {
+            if ($backward ? $found < $limit : $found > $limit) {
+                throw MaximumLimitExceeded::forString(
+                    'No '.($open ? 'open' : 'close').' date/time found in the '.($backward ? 'previous' : 'next').' '.
+                    $this->getDayLimit().' days, use $openingHours->setDayLimit() to increase the limit.'
+                );
+            }
+
+            $found = $search($found);
+        }
+
+        return $found;
+    }
+
+    protected function findNextOpen(
+        ?DateTimeInterface $dateTime = null,
+        ?DateTimeInterface $searchUntil = null,
+        ?DateTimeInterface $cap = null
+    ): DateTimeInterface {
         $outputTimezone = $this->getOutputTimezone($dateTime);
         $dateTime = $this->applyTimezone($dateTime ?? new $this->dateTimeClass());
         $dateTime = $this->copyDateTime($dateTime);
@@ -531,7 +615,7 @@ class OpeningHours
         );
     }
 
-    public function nextClose(
+    protected function findNextClose(
         ?DateTimeInterface $dateTime = null,
         ?DateTimeInterface $searchUntil = null,
         ?DateTimeInterface $cap = null
@@ -624,7 +708,7 @@ class OpeningHours
         );
     }
 
-    public function previousOpen(
+    protected function findPreviousOpen(
         DateTimeInterface $dateTime,
         ?DateTimeInterface $searchUntil = null,
         ?DateTimeInterface $cap = null
@@ -672,7 +756,7 @@ class OpeningHours
         );
     }
 
-    public function previousClose(
+    protected function findPreviousClose(
         DateTimeInterface $dateTime,
         ?DateTimeInterface $searchUntil = null,
         ?DateTimeInterface $cap = null

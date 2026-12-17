@@ -446,6 +446,38 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_does_not_close_where_two_ranges_touch()
+    {
+        $openingHours = OpeningHours::create([
+            'tuesday' => ['08:00-12:00', '12:00-18:00'],
+            'thursday' => ['09:00-17:00'],
+        ]);
+
+        $tuesday = new DateTimeImmutable('2026-03-10 10:00:00');
+        $this->assertSame('2026-03-10 18:00:00', $openingHours->nextClose($tuesday)->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-12 09:00:00', $openingHours->nextOpen($tuesday)->format('Y-m-d H:i:s'));
+
+        $tuesday = new DateTimeImmutable('2026-03-10 15:00:00');
+        $this->assertSame('2026-03-10 08:00:00', $openingHours->previousOpen($tuesday)->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-05 17:00:00', $openingHours->previousClose($tuesday)->format('Y-m-d H:i:s'));
+
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'tuesday' => ['20:00-02:00'],
+            'wednesday' => ['02:00-06:00'],
+            'friday' => ['09:00-17:00'],
+        ]);
+
+        $tuesday = new DateTimeImmutable('2026-03-10 21:00:00');
+        $this->assertSame('2026-03-11 06:00:00', $openingHours->nextClose($tuesday)->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-13 09:00:00', $openingHours->nextOpen($tuesday)->format('Y-m-d H:i:s'));
+
+        $wednesday = new DateTimeImmutable('2026-03-11 05:00:00');
+        $this->assertSame('2026-03-10 20:00:00', $openingHours->previousOpen($wednesday)->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-06 17:00:00', $openingHours->previousClose($wednesday)->format('Y-m-d H:i:s'));
+    }
+
+    #[Test]
     public function it_can_determine_next_open_hours_from_non_working_date_time()
     {
         $openingHours = OpeningHours::create([
