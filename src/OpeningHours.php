@@ -481,6 +481,7 @@ class OpeningHours
         return $this->skipTouchingRanges(
             fn (?DateTimeInterface $from) => $this->findNextOpen($from, $searchUntil, $cap),
             $dateTime,
+            $searchUntil,
             $cap,
             open: true,
             backward: false
@@ -495,6 +496,7 @@ class OpeningHours
         return $this->skipTouchingRanges(
             fn (?DateTimeInterface $from) => $this->findNextClose($from, $searchUntil, $cap),
             $dateTime,
+            $searchUntil,
             $cap,
             open: false,
             backward: false
@@ -509,6 +511,7 @@ class OpeningHours
         return $this->skipTouchingRanges(
             fn (DateTimeInterface $from) => $this->findPreviousOpen($from, $searchUntil, $cap),
             $dateTime,
+            $searchUntil,
             $cap,
             open: true,
             backward: true
@@ -523,6 +526,7 @@ class OpeningHours
         return $this->skipTouchingRanges(
             fn (DateTimeInterface $from) => $this->findPreviousClose($from, $searchUntil, $cap),
             $dateTime,
+            $searchUntil,
             $cap,
             open: false,
             backward: true
@@ -536,14 +540,30 @@ class OpeningHours
     protected function skipTouchingRanges(
         callable $search,
         ?DateTimeInterface $dateTime,
+        ?DateTimeInterface $searchUntil,
         ?DateTimeInterface $cap,
         bool $open,
         bool $backward
     ): DateTimeInterface {
+        $outputTimezone = $this->getOutputTimezone($dateTime);
+        $dateTime ??= new $this->dateTimeClass();
+        $scheduleTimezone = $this->applyTimezone($dateTime)->getTimezone();
+        $limit = $this->copyAndModify(
+            $this->applyTimezone($dateTime),
+            ($backward ? '-' : '+').$this->getDayLimit().' days'
+        );
+        $limit = $backward ? $limit->setTime(0, 0) : $limit->setTime(23, 59, 59, 999999);
         $found = $search($dateTime);
-        $limit = $this->copyAndModify($found, ($backward ? '-' : '+').$this->getDayLimit().' days');
 
-        while ($found != $cap && $this->isOpenAt($open ? $this->copyAndModify($found, '-1 second') : $found)) {
+        while (true) {
+            if ($cap && ($backward ? $found <= $cap : $found >= $cap)) {
+                return $cap;
+            }
+
+            if ($searchUntil && ($backward ? $found < $searchUntil : $found > $searchUntil)) {
+                throw SearchLimitReached::forDate($searchUntil);
+            }
+
             if ($backward ? $found < $limit : $found > $limit) {
                 throw MaximumLimitExceeded::forString(
                     'No '.($open ? 'open' : 'close').' date/time found in the '.($backward ? 'previous' : 'next').' '.
@@ -551,10 +571,14 @@ class OpeningHours
                 );
             }
 
-            $found = $search($found);
-        }
+            $scheduleDate = $this->getDateWithTimezone($found, $scheduleTimezone);
 
-        return $found;
+            if (! $this->isOpenAt($open ? $this->copyAndModify($scheduleDate, '-1 second') : $scheduleDate)) {
+                return $this->getDateWithTimezone($found, $outputTimezone);
+            }
+
+            $found = $search($scheduleDate);
+        }
     }
 
     protected function findNextOpen(
@@ -602,7 +626,7 @@ class OpeningHours
             $this->isOpenAt($this->copyAndModify($dateTime, '-1 second'))
         ) {
             return $this->getDateWithTimezone(
-                $this->nextOpen($dateTime->modify('+1 second')),
+                $this->findNextOpen($dateTime->modify('+1 second'), $searchUntil, $cap),
                 $outputTimezone
             );
         }

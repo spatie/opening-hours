@@ -2,6 +2,16 @@
 
 All notable changes to `opening-hours` will be documented in this file
 
+## 4.2.11 - 2026-12-17
+
+- Skip false opening and closing boundaries where ranges touch, including overnight ranges
+- Preserve timezones and search limits when searching past touching ranges
+- Stop at the day limit when touching ranges keep a schedule open continuously
+
+## 4.2.10 - 2026-12-16
+
+- Fix `nextClose()` skipping the same day's close when the output and schedule timezones differ
+
 ## 4.2.9 - 2026-12-13
 
 - Fix `previousOpen()` and `previousClose()` returning the given midnight
@@ -285,4 +295,3 @@ Overflow is now calculated at the day level (OpeningHoursForDay).
 ## 1.0.0 - 2016-10-07
 
 - First release
-

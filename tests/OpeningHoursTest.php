@@ -478,6 +478,96 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([null, 'Asia/Tokyo'])]
+    #[TestWith(['Europe/Brussels', 'Pacific/Honolulu'])]
+    #[TestWith(['Europe/Brussels', null])]
+    public function it_preserves_timezones_when_skipping_touching_ranges(?string $timezone, ?string $outputTimezone)
+    {
+        $openingHours = OpeningHours::create([
+            'tuesday' => ['08:00-12:00', '12:00-18:00'],
+            'thursday' => ['09:00-17:00'],
+        ], $timezone, $outputTimezone);
+        $scheduleTimezone = new DateTimeZone($timezone ?? 'UTC');
+        $expectedTimezone = new DateTimeZone($outputTimezone ?? 'UTC');
+
+        foreach ([DateTime::class, DateTimeImmutable::class] as $dateTimeClass) {
+            $from = (new $dateTimeClass('2026-03-10 10:00:00', $scheduleTimezone))->setTimezone(new DateTimeZone('UTC'));
+            $original = $from->format('c e');
+
+            foreach ([
+                'nextOpen' => '2026-03-12 09:00:00',
+                'nextClose' => '2026-03-10 18:00:00',
+                'previousOpen' => '2026-03-10 08:00:00',
+                'previousClose' => '2026-03-05 17:00:00',
+            ] as $method => $expected) {
+                $result = $openingHours->$method($from);
+                $expectedDate = new DateTimeImmutable($expected, $scheduleTimezone);
+
+                $this->assertSame($expectedDate->getTimestamp(), $result->getTimestamp(), $method);
+                $this->assertSame($expectedTimezone->getName(), $result->getTimezone()->getName(), $method);
+                $this->assertInstanceOf($dateTimeClass, $result);
+                $this->assertSame($original, $from->format('c e'));
+            }
+
+            $from = (new $dateTimeClass('2026-03-10 15:00:00', $scheduleTimezone))->setTimezone(new DateTimeZone('UTC'));
+            $expected = new DateTimeImmutable('2026-03-10 08:00:00', $scheduleTimezone);
+            $this->assertSame($expected->getTimestamp(), $openingHours->previousOpen($from)->getTimestamp());
+        }
+    }
+
+    #[Test]
+    #[TestWith(['nextOpen', '2026-03-10 10:00:00', '2026-03-10 13:00:00'])]
+    #[TestWith(['nextClose', '2026-03-10 10:00:00', '2026-03-10 15:00:00'])]
+    #[TestWith(['previousOpen', '2026-03-10 15:00:00', '2026-03-10 10:00:00'])]
+    #[TestWith(['previousClose', '2026-03-10 15:00:00', '2026-03-10 10:00:00'])]
+    public function it_preserves_search_limits_when_skipping_touching_ranges(string $method, string $from, string $limit)
+    {
+        $openingHours = OpeningHours::create([
+            'tuesday' => ['08:00-12:00', '12:00-18:00'],
+            'thursday' => ['09:00-17:00'],
+        ]);
+        $from = new DateTimeImmutable($from);
+        $limit = new DateTimeImmutable($limit);
+
+        $this->assertSame($limit, $openingHours->$method($from, cap: $limit));
+        $this->expectException(SearchLimitReached::class);
+
+        $openingHours->$method($from, searchUntil: $limit);
+    }
+
+    #[Test]
+    #[TestWith(['nextOpen', '2026-03-14 00:00:00'])]
+    #[TestWith(['nextClose', '2026-03-13 00:00:00'])]
+    #[TestWith(['previousOpen', '2026-03-08 00:00:00'])]
+    #[TestWith(['previousClose', '2026-03-07 00:00:00'])]
+    public function it_counts_the_day_limit_from_the_original_search_when_ranges_touch(string $method, string $expected)
+    {
+        $schedule = array_fill_keys(array_column(Day::cases(), 'value'), ['00:00-12:00', '12:00-24:00']);
+        $schedule['exceptions'] = ['2026-03-07' => [], '2026-03-13' => []];
+        $openingHours = OpeningHours::create($schedule)->setDayLimit(5);
+        $from = new DateTimeImmutable('2026-03-10 10:00:00');
+
+        $this->assertSame($expected, $openingHours->$method($from)->format('Y-m-d H:i:s'));
+        $this->expectException(MaximumLimitExceeded::class);
+
+        $openingHours->setDayLimit(1)->$method($from);
+    }
+
+    #[Test]
+    #[TestWith(['nextOpen'])]
+    #[TestWith(['nextClose'])]
+    #[TestWith(['previousOpen'])]
+    #[TestWith(['previousClose'])]
+    public function it_stops_searching_when_touching_ranges_never_close(string $method)
+    {
+        $openingHours = OpeningHours::create(array_fill_keys(array_column(Day::cases(), 'value'), ['00:00-12:00', '12:00-24:00']));
+
+        $this->expectException(MaximumLimitExceeded::class);
+
+        $openingHours->$method(new DateTimeImmutable('2026-03-10 10:00:00'));
+    }
+
+    #[Test]
     public function it_can_determine_next_open_hours_from_non_working_date_time()
     {
         $openingHours = OpeningHours::create([
