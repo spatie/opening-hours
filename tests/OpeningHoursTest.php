@@ -1784,6 +1784,41 @@ class OpeningHoursTest extends TestCase
         $this->assertSame(-76.5, $openingHours->diffInClosedHours(new DateTimeImmutable('2020-06-25 2pm'), new DateTimeImmutable('2020-06-21 3pm')));
     }
 
+    #[Test]
+    #[TestWith([['20:00-23:00', '22:00-02:00'], '20:00-02:00'])]
+    #[TestWith([['22:00-02:00', '23:00-23:30'], '22:00-02:00'])]
+    #[TestWith([['20:00-02:00', '21:00-03:00'], '20:00-03:00'])]
+    #[TestWith([['20:00-23:00', '23:00-02:00'], '20:00-02:00'])]
+    #[TestWith([['20:00-24:00', '22:00-02:00'], '20:00-02:00'])]
+    #[TestWith([['20:00-00:00', '22:00-02:00'], '20:00-02:00'])]
+    #[TestWith([['18:00-21:00', '20:00-23:00', '22:00-02:00'], '18:00-02:00'])]
+    #[TestWith([['09:00-12:00', '11:00-17:00'], '09:00-17:00'])]
+    #[TestWith([['09:00-12:00', '12:00-17:00'], '09:00-17:00'])]
+    #[TestWith([['09:00-12:00', '13:00-17:00'], '09:00-12:00,13:00-17:00'])]
+    #[TestWith([['04:00-06:00', '22:00-02:00'], '04:00-06:00,22:00-02:00'])]
+    public function it_merges_ranges_without_losing_their_overnight_end(array $ranges, string $expected)
+    {
+        foreach ([$ranges, array_reverse($ranges)] as $orderedRanges) {
+            $data = OpeningHours::mergeOverlappingRanges(['friday' => $orderedRanges]);
+
+            $this->assertSame($expected, (string) OpeningHours::create($data)->forDay('friday'));
+        }
+    }
+
+    #[Test]
+    public function merged_overnight_ranges_stay_open_until_the_next_day_end()
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges([
+            'overflow' => true,
+            'friday' => ['20:00-23:00', '22:00-02:00'],
+        ]);
+
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-05 23:30:00')));
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-06 01:59:59')));
+        $this->assertTrue($hours->isClosedAt(new DateTimeImmutable('2024-01-06 02:00:00')));
+        $this->assertSame('2024-01-06 02:00:00', $hours->nextClose(new DateTimeImmutable('2024-01-05 21:00:00'))->format('Y-m-d H:i:s'));
+    }
+
     public function testMergeOverlappingSupportsHoursAndIgnoreData()
     {
         $data = OpeningHours::mergeOverlappingRanges([

@@ -2,6 +2,10 @@
 
 All notable changes to `opening-hours` will be documented in this file
 
+## 4.2.13 - 2026-12-23
+
+- Preserve the next-day closing time when merging overlapping or touching ranges that cross midnight
+
 ## 4.2.12 - 2026-12-23
 
 - Preserve overflow, timezone, filters, data and dateTimeClass options in `createAndMergeOverlappingRanges()`
