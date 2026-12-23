@@ -215,7 +215,10 @@ class OpeningHours
      */
     public static function createAndMergeOverlappingRanges(array $data, $timezone = null, $outputTimezone = null, bool $ignoreData = true): self
     {
-        return static::create(static::mergeOverlappingRanges($data, $ignoreData), $timezone, $outputTimezone);
+        $options = array_intersect_key($data, array_flip(['data', 'dateTimeClass', 'filters', 'overflow', 'timezone']));
+        $ranges = static::mergeOverlappingRanges(array_diff_key($data, $options), $ignoreData);
+
+        return static::create($ranges + $options, $timezone, $outputTimezone);
     }
 
     /**

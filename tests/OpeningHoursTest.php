@@ -1662,6 +1662,75 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_should_keep_the_options_with_merge()
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges([
+            'overflow' => true,
+            'timezone' => 'Asia/Taipei',
+            'dateTimeClass' => DateTimeImmutable::class,
+            'data' => ['name' => 'Bar'],
+            'filters' => [
+                static fn ($date) => $date->format('m-d') === '01-08' ? [] : null,
+            ],
+            'monday' => ['20:00-22:00', '21:00-23:00'],
+            'tuesday' => ['20:00-02:00', '21:00-03:00'],
+        ]);
+
+        $this->assertSame(['name' => 'Bar'], $hours->getData());
+        $this->assertSame('20:00-23:00', (string) $hours->forDay('monday'));
+        $this->assertSame('20:00-03:00', (string) $hours->forDay('tuesday'));
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-01 13:00:00 UTC')));
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-02 17:00:00 UTC')));
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-02 18:59:59 UTC')));
+        $this->assertTrue($hours->isClosedAt(new DateTimeImmutable('2024-01-02 19:00:00 UTC')));
+        $this->assertTrue($hours->isClosedAt(new DateTimeImmutable('2024-01-08 13:00:00 UTC')));
+
+        $nextOpen = $hours->nextOpen(new DateTime('2024-01-01 00:00:00 UTC'));
+        $this->assertInstanceOf(DateTime::class, $nextOpen);
+        $this->assertSame('2024-01-01 12:00:00 +00:00', $nextOpen->format('Y-m-d H:i:s P'));
+        $this->assertInstanceOf(DateTimeImmutable::class, $hours->nextOpen());
+    }
+
+    #[Test]
+    #[TestWith([[], 'Asia/Taipei', 'Europe/Paris', '2024-01-08 02:00:00 +01:00'])]
+    #[TestWith([['timezone' => 'Asia/Taipei'], 'UTC', 'Europe/Paris', '2024-01-08 02:00:00 +01:00'])]
+    #[TestWith([['timezone' => ['input' => 'Asia/Taipei', 'output' => 'America/New_York']], 'UTC', 'Europe/Paris', '2024-01-07 20:00:00 -05:00'])]
+    #[TestWith([['timezone' => ['output' => 'America/New_York']], 'Asia/Taipei', 'Europe/Paris', '2024-01-07 20:00:00 -05:00'])]
+    #[TestWith([['timezone' => ['input' => null, 'output' => null]], 'Asia/Taipei', 'Europe/Paris', '2024-01-08 09:00:00 +00:00'])]
+    public function it_preserves_timezone_precedence_with_merge(array $options, string $timezone, string $outputTimezone, string $expected)
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges(
+            $options + ['monday' => ['09:00-11:00', '10:00-12:00']],
+            $timezone,
+            $outputTimezone,
+        );
+
+        $this->assertSame($expected, $hours->nextOpen(new DateTimeImmutable('2024-01-07 12:00:00 UTC'))->format('Y-m-d H:i:s P'));
+    }
+
+    #[Test]
+    public function it_preserves_filter_precedence_and_fallthrough_with_merge()
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges([
+            'monday' => ['08:00-09:00'],
+            'filters' => [
+                static fn ($date) => $date->format('Y-m-d') === '2024-01-08' ? [] : null,
+                static fn ($date) => $date->format('Y-m-d') === '2024-01-09' ? ['10:00-11:00'] : null,
+            ],
+            'exceptions' => [
+                static fn ($date) => in_array($date->format('Y-m-d'), ['2024-01-08', '2024-01-09', '2024-01-11']) ? ['14:00-15:00'] : null,
+                '2024-01-10' => ['12:00-14:00', '13:00-16:00'],
+            ],
+        ]);
+
+        $this->assertSame('', (string) $hours->forDate(new DateTimeImmutable('2024-01-08')));
+        $this->assertSame('10:00-11:00', (string) $hours->forDate(new DateTimeImmutable('2024-01-09')));
+        $this->assertSame('12:00-16:00', (string) $hours->forDate(new DateTimeImmutable('2024-01-10')));
+        $this->assertSame('14:00-15:00', (string) $hours->forDate(new DateTimeImmutable('2024-01-11')));
+        $this->assertSame('08:00-09:00', (string) $hours->forDate(new DateTimeImmutable('2024-01-15')));
+    }
+
+    #[Test]
     public function it_should_support_empty_arrays_with_merge()
     {
         $hours = OpeningHours::createAndMergeOverlappingRanges(
