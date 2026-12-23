@@ -1662,6 +1662,29 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_should_keep_the_options_with_merge()
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges([
+            'overflow' => true,
+            'timezone' => 'Asia/Taipei',
+            'dateTimeClass' => DateTimeImmutable::class,
+            'data' => 'Bar',
+            'filters' => [
+                static fn ($date) => $date->format('m-d') === '01-08' ? [] : null,
+            ],
+            'monday' => ['20:00-22:00', '21:00-23:00'],
+            'tuesday' => ['20:00-02:00'],
+        ]);
+
+        $this->assertSame('Bar', $hours->getData());
+        // Wednesday 01:00 in Taipei
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-02 17:00:00 UTC')));
+        // A Monday closed by the filter
+        $this->assertTrue($hours->isClosedAt(new DateTimeImmutable('2024-01-08 13:00:00 UTC')));
+        $this->assertInstanceOf(DateTimeImmutable::class, $hours->nextOpen());
+    }
+
+    #[Test]
     public function it_should_support_empty_arrays_with_merge()
     {
         $hours = OpeningHours::createAndMergeOverlappingRanges(
