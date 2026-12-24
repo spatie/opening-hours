@@ -137,7 +137,10 @@ readonly class TimeRange implements TimeDataContainer
 
     public function overlaps(self $timeRange): bool
     {
-        return $this->containsTime($timeRange->start) || $this->containsTime($timeRange->end);
+        return $this->containsTime($timeRange->start)
+            || $timeRange->containsTime($this->start)
+            // The end of an overnight range is on the next day
+            || (! $timeRange->overflowsNextDay() && $this->containsTime($timeRange->end));
     }
 
     public function format(string $timeFormat = self::TIME_FORMAT, string $rangeFormat = '%s-%s', $timezone = null): string

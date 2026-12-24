@@ -114,6 +114,21 @@ class TimeRangeTest extends TestCase
     }
 
     #[Test]
+    public function it_overlaps_a_time_range_that_contains_it()
+    {
+        $this->assertTrue(TimeRange::fromString('11:00-12:00')->overlaps(TimeRange::fromString('10:00-13:00')));
+        $this->assertTrue(TimeRange::fromString('23:00-23:30')->overlaps(TimeRange::fromString('22:00-02:00')));
+    }
+
+    #[Test]
+    public function it_does_not_overlap_an_overnight_time_range_that_ends_on_the_next_day()
+    {
+        $this->assertFalse(TimeRange::fromString('08:00-12:00')->overlaps(TimeRange::fromString('22:00-09:00')));
+        $this->assertFalse(TimeRange::fromString('22:00-09:00')->overlaps(TimeRange::fromString('08:00-12:00')));
+        $this->assertFalse(TimeRange::fromString('00:00-03:00')->overlaps(TimeRange::fromString('20:00-00:00')));
+    }
+
+    #[Test]
     public function it_can_be_formatted()
     {
         $this->assertSame('16:00-18:00', TimeRange::fromString('16:00-18:00')->format());
