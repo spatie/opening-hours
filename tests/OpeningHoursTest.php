@@ -1756,6 +1756,47 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['Europe/Brussels', '2026-03-29', ['02:00-12:00'], '03:00', '12:00', 9.0])]
+    #[TestWith(['Europe/Brussels', '2026-03-29', ['02:30-12:00'], '03:00', '12:00', 9.0])]
+    #[TestWith(['Europe/Brussels', '2026-03-29', ['03:00-12:00'], '03:00', '12:00', 9.0])]
+    #[TestWith(['Europe/Brussels', '2026-03-29', ['00:00-02:30'], '00:00', '03:00', 2.0])]
+    #[TestWith(['America/New_York', '2026-03-08', ['02:00-12:00'], '03:00', '12:00', 9.0])]
+    #[TestWith(['Asia/Beirut', '2026-03-29', ['00:00-12:00'], '01:00', '12:00', 11.0])]
+    #[TestWith(['Asia/Beirut', '2026-03-29', ['00:30-12:00'], '01:00', '12:00', 11.0])]
+    public function it_finds_openings_and_closes_on_the_day_the_clock_goes_forward(
+        string $timezone,
+        string $date,
+        array $ranges,
+        string $open,
+        string $close,
+        float $hours
+    ) {
+        $openingHours = OpeningHours::create(['monday' => ['09:00-17:00'], 'exceptions' => [$date => $ranges]]);
+        $before = new DateTimeImmutable("$date 12:00 -1 day", new DateTimeZone($timezone));
+        $after = new DateTimeImmutable("$date 20:00", new DateTimeZone($timezone));
+
+        $this->assertSame("$date $open", $openingHours->nextOpen($before)->format('Y-m-d H:i'));
+        $this->assertSame("$date $close", $openingHours->nextClose($before)->format('Y-m-d H:i'));
+        $this->assertSame("$date $open", $openingHours->previousOpen($after)->format('Y-m-d H:i'));
+        $this->assertSame("$date $close", $openingHours->previousClose($after)->format('Y-m-d H:i'));
+        $this->assertSame($hours, $openingHours->diffInOpenHours($before, $after));
+    }
+
+    #[Test]
+    public function it_finds_the_open_of_a_night_range_that_touches_a_skipped_opening_time()
+    {
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'exceptions' => ['2026-03-28' => ['22:00-01:00'], '2026-03-29' => ['00:30-12:00']],
+        ]);
+
+        $this->assertSame(
+            '2026-03-28 22:00',
+            $openingHours->previousOpen(new DateTimeImmutable('2026-03-29 20:00', new DateTimeZone('Asia/Beirut')))->format('Y-m-d H:i')
+        );
+    }
+
+    #[Test]
     public function it_can_calculate_time_diff()
     {
         $openingHours = OpeningHours::create([
