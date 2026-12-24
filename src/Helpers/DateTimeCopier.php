@@ -39,9 +39,10 @@ trait DateTimeCopier
             return $date;
         }
 
-        $transitions = $date->getTimezone()->getTransitions($date->getTimestamp() - 86400, $date->getTimestamp());
+        // The first entry is the state at the begin, and a transition exactly at the end may be left out, so add a second.
+        $transitions = $date->getTimezone()->getTransitions($date->getTimestamp() - 86400, $date->getTimestamp() + 1);
 
-        return $transitions ? $date->setTimestamp(end($transitions)['ts']) : $date;
+        return $transitions && count($transitions) > 1 ? $date->setTimestamp(end($transitions)['ts']) : $date;
     }
 
     protected function yesterday(DateTimeInterface $date): DateTimeInterface
