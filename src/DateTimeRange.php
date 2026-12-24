@@ -12,16 +12,14 @@ readonly class DateTimeRange extends TimeRange
         Time $end,
         mixed $data = null,
     ) {
-        $startDate = $this->copyAndModify($date, $start.(
-            $start > $date->format(self::TIME_FORMAT)
-                ? ' - 1 day'
-                : ''
-        ));
-        $endDate = $this->copyAndModify($date, $end.(
-            $end < $date->format(self::TIME_FORMAT)
-                ? ' + 1 day'
-                : ''
-        ));
+        $startDate = $this->setClockTime(
+            $start > $date->format(self::TIME_FORMAT) ? $this->copyAndModify($date, '-1 day') : $date,
+            $start,
+        );
+        $endDate = $this->setClockTime(
+            $end < $date->format(self::TIME_FORMAT) ? $this->copyAndModify($date, '+1 day') : $date,
+            $end,
+        );
         parent::__construct(
             Time::fromString($start, $start->data, $startDate),
             Time::fromString($end, $start->data, $endDate),
