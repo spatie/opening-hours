@@ -1838,6 +1838,8 @@ class OpeningHoursTest extends TestCase
     #[TestWith([['09:00-12:00', '12:00-17:00'], '09:00-17:00'])]
     #[TestWith([['09:00-12:00', '13:00-17:00'], '09:00-12:00,13:00-17:00'])]
     #[TestWith([['04:00-06:00', '22:00-02:00'], '04:00-06:00,22:00-02:00'])]
+    #[TestWith([['08:00-12:00', '22:00-09:00'], '08:00-12:00,22:00-09:00'])]
+    #[TestWith([['00:00-03:00', '20:00-00:00'], '00:00-03:00,20:00-00:00'])]
     public function it_merges_ranges_without_losing_their_overnight_end(array $ranges, string $expected)
     {
         foreach ([$ranges, array_reverse($ranges)] as $orderedRanges) {
@@ -1845,6 +1847,19 @@ class OpeningHoursTest extends TestCase
 
             $this->assertSame($expected, (string) OpeningHours::create($data)->forDay('friday'));
         }
+    }
+
+    #[Test]
+    public function an_overnight_range_can_end_after_the_first_range_of_its_day_starts()
+    {
+        $hours = OpeningHours::create([
+            'overflow' => true,
+            'friday' => ['08:00-12:00', '22:00-09:00'],
+        ]);
+
+        $this->assertTrue($hours->isClosedAt(new DateTimeImmutable('2024-01-05 12:00:00')));
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-06 08:59:59')));
+        $this->assertSame('2024-01-06 09:00:00', $hours->nextClose(new DateTimeImmutable('2024-01-05 23:00:00'))->format('Y-m-d H:i:s'));
     }
 
     #[Test]
