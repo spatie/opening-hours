@@ -1201,6 +1201,32 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_returns_recurring_exceptional_closing_dates_in_the_current_year()
+    {
+        $openingHours = OpeningHours::create([
+            'exceptions' => [
+                '01-01' => [],
+                '02-29' => [],
+                '05-01' => ['10:00-12:00'],
+                '2017-06-01' => [],
+                '12-25' => [],
+            ],
+        ]);
+
+        $year = date('Y');
+        $expected = ["$year-01-01", '2017-06-01', "$year-12-25"];
+
+        if (date('L') === '1') {
+            array_splice($expected, 1, 0, "$year-02-29");
+        }
+
+        $this->assertSame($expected, array_map(
+            static fn (DateTime $date) => $date->format('Y-m-d'),
+            $openingHours->exceptionalClosingDates(),
+        ));
+    }
+
+    #[Test]
     public function it_works_when_starting_at_midnight()
     {
         $openingHours = OpeningHours::create([

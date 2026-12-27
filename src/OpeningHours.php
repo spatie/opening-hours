@@ -857,13 +857,31 @@ class OpeningHours
         );
     }
 
+    /**
+     * Returns the dates of the exceptions without opening hours, recurring ones in the current year.
+     *
+     * @return DateTime[]
+     */
     public function exceptionalClosingDates(): array
     {
-        $dates = array_keys($this->filterExceptions(
+        $closedExceptions = $this->filterExceptions(
             static fn (OpeningHoursForDay $openingHoursForDay) => $openingHoursForDay->isEmpty(),
-        ));
+        );
+        $year = date('Y');
+        $dates = [];
 
-        return Arr::map($dates, static fn ($date) => DateTime::createFromFormat('Y-m-d', $date));
+        foreach (array_keys($closedExceptions) as $day) {
+            // Recurring exceptions such as `12-25` have no year, use the current one like isOpenOn() does
+            $day = strlen($day) === 5 ? "$year-$day" : $day;
+            $date = DateTime::createFromFormat('Y-m-d', $day);
+
+            // The recurring `02-29` does not exist in every year
+            if ($date->format('Y-m-d') === $day) {
+                $dates[] = $date;
+            }
+        }
+
+        return $dates;
     }
 
     public function setTimezone(string|DateTimeZone|null $timezone): void
