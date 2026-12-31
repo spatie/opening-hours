@@ -1597,6 +1597,27 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_the_data_of_the_current_open_range()
+    {
+        $openingHours = OpeningHours::create([
+            'overflow' => true,
+            'monday' => [
+                '09:00-12:00',
+                ['13:00-17:00', 'data' => 'By appointment'],
+                ['hours' => '20:00-02:00', 'data' => 'Emergencies only'],
+            ],
+            'exceptions' => [
+                '2020-09-28' => [['10:00-11:00', 'data' => 'Holiday']],
+            ],
+        ]);
+
+        $this->assertNull($openingHours->currentOpenRange(new DateTimeImmutable('2020-09-21 10:00'))->data);
+        $this->assertSame('By appointment', $openingHours->currentOpenRange(new DateTimeImmutable('2020-09-21 14:00'))->data);
+        $this->assertSame('Emergencies only', $openingHours->currentOpenRange(new DateTimeImmutable('2020-09-22 01:00'))->data);
+        $this->assertSame('Holiday', $openingHours->currentOpenRange(new DateTimeImmutable('2020-09-28 10:30'))->data);
+    }
+
+    #[Test]
     public function it_should_handle_open_start_date_time()
     {
         $openingHours = OpeningHours::create([

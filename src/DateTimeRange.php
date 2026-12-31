@@ -29,6 +29,6 @@ readonly class DateTimeRange extends TimeRange
 
     public static function fromTimeRange(DateTimeInterface $date, TimeRange $timeRange, mixed $data = null)
     {
-        return new self($date, $timeRange->start, $timeRange->end, $data);
+        return new self($date, $timeRange->start, $timeRange->end, $data ?? $timeRange->data);
     }
 }
