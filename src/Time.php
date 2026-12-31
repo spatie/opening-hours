@@ -114,7 +114,7 @@ readonly class Time implements TimeDataContainer
         return $this->format();
     }
 
-    private function formatSecond(string $format, ?DateTimeImmutable $date = null): string
+    private function formatSecond(string $format, ?DateTimeInterface $date = null): string
     {
         return strlen($format) > 3
             ? ($date ?? new DateTimeImmutable('1970-01-01 00:00:00'))->format(substr($format, 3))

@@ -2142,4 +2142,21 @@ class OpeningHoursTest extends TestCase
         $this->assertSame('2026-12-09 00:00', $openingHours->previousOpen($wednesday->modify('+1 second'))->format('Y-m-d H:i'));
         $this->assertSame('2026-12-11 00:00', $openingHours->previousClose($friday->modify('+1 second'))->format('Y-m-d H:i'));
     }
+
+    #[Test]
+    #[TestWith([DateTime::class])]
+    #[TestWith([DateTimeImmutable::class])]
+    public function it_can_print_the_current_open_range_until_24_00(string $dateTimeClass)
+    {
+        $openingHours = OpeningHours::create([
+            'wednesday' => ['22:00-24:00'],
+            'thursday' => ['00:00-07:00'],
+        ]);
+
+        $range = $openingHours->currentOpenRange(new $dateTimeClass('2026-03-11 23:00:00'));
+
+        $this->assertSame('22:00-24:00', (string) $range);
+        $this->assertSame('24:00', (string) $range->end());
+        $this->assertSame('24:00:00', $range->end()->format('H:i:s'));
+    }
 }
