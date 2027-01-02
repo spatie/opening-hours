@@ -151,7 +151,8 @@ class OpeningHours
     public static function mergeOverlappingRanges(array $data, bool $ignoreData = true, array $excludedKeys = ['data', 'dateTimeClass', 'filters', 'overflow']): array
     {
         $result = [];
-        $ranges = [];
+        /** @var array<string, TimeRange[][]> $groups Ranges that overlap or touch, by data */
+        $groups = [];
 
         foreach (static::filterHours($data, $excludedKeys) as $key => [$value, $data]) {
             $dataString = $ignoreData ? '' : json_encode($data);
@@ -161,24 +162,22 @@ class OpeningHours
                 : (is_string($value) ? TimeRange::fromString($value, $data) : $value);
 
             if ($value instanceof TimeRange) {
-                $newRanges = [];
+                $connected = [];
+                $separate = [];
 
-                foreach (($ranges[$dataString] ?? []) as $range) {
-                    if ($value->format() === $range->format()) {
-                        continue 2;
+                foreach (($groups[$dataString] ?? []) as $group) {
+                    foreach ($group as $range) {
+                        if ($value->format() === $range->format() || $value->overlaps($range) || $range->overlaps($value)) {
+                            array_push($connected, ...$group);
+
+                            continue 2;
+                        }
                     }
 
-                    if ($value->overlaps($range) || $range->overlaps($value)) {
-                        $value = TimeRange::fromList([$value, $range], $data);
-
-                        continue;
-                    }
-
-                    $newRanges[] = $range;
+                    $separate[] = $group;
                 }
 
-                $newRanges[] = $value;
-                $ranges[$dataString] = $newRanges;
+                $groups[$dataString] = [...$separate, [...$connected, $value]];
 
                 continue;
             }
@@ -186,13 +185,42 @@ class OpeningHours
             $result[$key] = $value;
         }
 
-        foreach ($ranges as $range) {
-            foreach ((array) $range as $rangeItem) {
-                $result[] = $rangeItem;
+        foreach ($groups as $groupsWithSameData) {
+            foreach ($groupsWithSameData as $group) {
+                array_push($result, ...static::mergeConnectedRanges($group));
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Merge ranges that all overlap or touch. When they cover 24 hours or more, one range can't hold them
+     * (00:00-20:00 and 18:00-02:00 would become 00:00-02:00), so the overnight range is kept on its own.
+     *
+     * @param  non-empty-list<TimeRange>  $ranges
+     * @return non-empty-list<TimeRange>
+     */
+    private static function mergeConnectedRanges(array $ranges): array
+    {
+        $data = $ranges[count($ranges) - 1]->data;
+        $merged = TimeRange::fromList($ranges, $data);
+        $overnight = null;
+
+        foreach ($ranges as $range) {
+            if ($range->overflowsNextDay() && ($overnight === null || $range->end()->isAfter($overnight->end()))) {
+                $overnight = $range;
+            }
+        }
+
+        if ($overnight === null || $merged->overflowsNextDay()) {
+            return [$merged];
+        }
+
+        return [
+            TimeRange::fromString($merged->start()->format().'-'.$overnight->start()->format(), $data),
+            $overnight,
+        ];
     }
 
     /**

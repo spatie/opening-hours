@@ -1910,6 +1910,33 @@ class OpeningHoursTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([['00:00-20:00', '18:00-02:00'], '00:00-18:00,18:00-02:00'])]
+    #[TestWith([['00:00-18:00', '18:00-00:00'], '00:00-18:00,18:00-00:00'])]
+    #[TestWith([['06:00-22:00', '18:00-06:00'], '06:00-18:00,18:00-06:00'])]
+    #[TestWith([['08:00-12:00', '11:00-20:00', '19:00-09:00'], '08:00-19:00,19:00-09:00'])]
+    #[TestWith([['08:00-04:00', '16:00-10:00'], '08:00-16:00,16:00-10:00'])]
+    public function it_keeps_the_overnight_range_when_merged_ranges_cover_24_hours_or_more(array $ranges, string $expected)
+    {
+        foreach ([$ranges, array_reverse($ranges)] as $orderedRanges) {
+            $data = OpeningHours::mergeOverlappingRanges(['friday' => $orderedRanges]);
+
+            $this->assertSame($expected, (string) OpeningHours::create($data)->forDay('friday'));
+        }
+    }
+
+    #[Test]
+    public function merged_ranges_that_cover_24_hours_or_more_stay_open_all_day()
+    {
+        $hours = OpeningHours::createAndMergeOverlappingRanges([
+            'overflow' => true,
+            'friday' => ['00:00-20:00', '18:00-02:00'],
+        ]);
+
+        $this->assertTrue($hours->isOpenAt(new DateTimeImmutable('2024-01-05 12:00:00')));
+        $this->assertSame('2024-01-06 02:00:00', $hours->nextClose(new DateTimeImmutable('2024-01-05 01:00:00'))->format('Y-m-d H:i:s'));
+    }
+
+    #[Test]
     public function merged_overnight_ranges_stay_open_until_the_next_day_end()
     {
         $hours = OpeningHours::createAndMergeOverlappingRanges([
