@@ -2,6 +2,16 @@
 
 All notable changes to `opening-hours` will be documented in this file
 
+## 4.2.17 - 2027-01-02
+
+- Fix `exceptionalClosingDates()` for recurring exceptions
+- Keep the overnight range when merged ranges cover 24 hours or more
+
+## 4.2.16 - 2026-12-31
+
+- Keep the data of the range in `currentOpenRange()`
+- Fix a TypeError when printing a current open range that ends at 24:00
+
 ## 4.2.15 - 2026-12-25
 
 - Fix `overlaps()` for overnight ranges and for ranges inside another one
